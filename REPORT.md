@@ -31,6 +31,7 @@ This feature implements a basic interactive shell (`myshell`) that can:
 ```bash
 make          # Compile project
 ./bin/myshell # Run shell
+```
 
 # REPORT – Feature 2: Built-in Commands  
 ---
