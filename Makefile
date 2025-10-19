@@ -1,23 +1,15 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -g -Iinclude
-SRC = src/main.c src/execute.c src/shell.c
-BIN = bin/myshell
+LDFLAGS = -lreadline
 
-.PHONY: all clean run
+SRC = src/main.c src/execute.c src/shell_v4.c
+OBJ = $(SRC:.c=.o)
 
-# Default target
-all: $(BIN)
+all: bin/myshell
 
-# Link object files into final binary
-$(BIN): $(SRC)
-	mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -o $@ $(SRC)
+bin/myshell: $(SRC)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
-# Run the shell
-run: $(BIN)
-	./$(BIN)
-
-# Remove compiled binary
 clean:
-	rm -f $(BIN)
+	rm -rf bin/myshell
 

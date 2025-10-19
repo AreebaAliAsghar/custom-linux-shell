@@ -153,3 +153,69 @@ Extracts the command index using atoi(cmdline + 1).
 Fetches the corresponding command string using get_history_command().
 
 Replaces the current cmdline with the retrieved one and executes it normally.
+
+# REPORT – Feature 4: Tab Completion with GNU Readline
+
+**Course:** Operating Systems  
+**Assignment:** Programming Assignment 03  
+**Roll Number:** BSDSF23M029  
+
+---
+
+## Overview
+
+This feature integrates the **GNU Readline library** into the custom shell to replace the old manual input routine.  
+Readline provides advanced, user-friendly input features such as:
+
+- Command-line editing (use of arrow keys, Ctrl shortcuts)
+- Command history navigation with the ↑ and ↓ keys
+- Automatic tab completion for commands and file names
+- Built-in persistent history management
+
+The base shell logic (reading → tokenizing → executing → clean-up) remains the same; only the input and history handling mechanisms are modernized.
+
+---
+
+## Implementation Details
+
+### 1. Files Modified
+
+| File | Description |
+|------|-------------|
+| `src/shell_v4.c` | Introduced Readline-based `read_cmd()` and `myshell_completion()` for tab completion and integrated `add_history()` from GNU Readline |
+| `src/main.c` | Retains main shell loop; now relies on the Readline-based `read_cmd()` |
+| `Makefile` | Updated linker flags to include `-lreadline` |
+
+---
+
+### 2. Major Code Changes
+
+#### ✅ Replaced `read_cmd()` with Readline
+
+```c
+#include <readline/readline.h>
+#include <readline/history.h>
+
+char* read_cmd(char* prompt, FILE* fp) {
+    rl_bind_key('\t', rl_complete);     // Enable default tab completion
+    char *cmdline = readline(prompt);
+    if (cmdline && *cmdline) {
+        add_history(cmdline);           // Add to Readline's internal history
+    }
+    return cmdline;                     // Free in main loop
+}
+// Custom Completion Function
+char **myshell_completion(const char *text, int start, int end) {
+    (void)start; (void)end;             // Parameters required by API
+    rl_attempted_completion_over = 0;
+    return rl_completion_matches(text, rl_filename_completion_function);
+}
+
+```
+MakeFile Update
+
+```bash
+gcc -Wall -Wextra -g -Iinclude -o bin/myshell \
+    src/main.c src/execute.c src/shell_v4.c -lreadline
+```
+
