@@ -13,6 +13,12 @@
 #define MAXARGS 10
 #define ARGLEN 30
 #define PROMPT "FCIT> "
+#define HISTORY_SIZE 20
+
+// History functions
+void add_to_history(const char *cmd);
+void show_history(void);
+char* get_history_command(int index);
 
 // Function prototypes
 char* read_cmd(char* prompt, FILE* fp);

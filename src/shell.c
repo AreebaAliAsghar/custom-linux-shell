@@ -1,6 +1,11 @@
 #include "shell.h"
 #include <stddef.h>   // for NULL
 #include <string.h>  // for bzero (POSIX)
+#define _GNU_SOURCE
+#include "shell.h"
+
+char *history[HISTORY_SIZE];
+int history_count = 0;
 
 char* read_cmd(char* prompt, FILE* fp) { //function returns a pointer to the character string (prompt = msg to show to user, fp = stdin)
     printf("%s", prompt);
@@ -103,7 +108,39 @@ int handle_builtin(char **arglist) { // returns 1 --> if handle internal(built-i
         return 1;
     }
 
+   // --- history command ---
+    else if (strcmp(arglist[0], "history") == 0) {
+    	show_history();
+	return 1;
+   }
     // Not a built-in
     return 0;
 }
+void add_to_history(const char *cmd) { 
+    if (!cmd || !*cmd) return; // !cmd = NULL, !*cmd = '\0'
+	// copy points to a new string STORED SEPARATELY	
+    char *copy = strdup(cmd); // strdup() allocates memory and duplicates the string cmd. We store this copy, not the original, because the original string will be freed later in main.
+    if (!copy) return; // If memory allocation fails (strdup returns NULL), just return.
 
+    if (history_count < HISTORY_SIZE) {
+        history[history_count++] = copy;// history_count --> how many commands are currently stored
+    } else { // history buffer is full, we need to make room for the new command
+        free(history[0]);
+        for (int i = 1; i < HISTORY_SIZE; i++)
+            history[i - 1] = history[i];
+        history[HISTORY_SIZE - 1] = copy; // history[] → an array of pointers to strings (each string = one command)
+    }
+}
+
+void show_history(void) { // Show commands with their index
+    for (int i = 0; i < history_count; i++)
+        printf("%d  %s\n", i + 1, history[i]);
+}
+
+char* get_history_command(int index) { // Fetches a specific command from history, so the user can re-run it.
+    if (index < 1 || index > history_count) {
+        printf("Invalid history index: %d\n", index);
+        return NULL;
+    }
+    return strdup(history[index - 1]); // Copying ensures that the caller can safely free or modify it without affecting the stored history.
+} 
