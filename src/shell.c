@@ -62,3 +62,48 @@ char** tokenize(char* cmdline) { //Takes the command string and breaks it into s
     arglist[argnum] = NULL;
     return arglist;
 }
+int handle_builtin(char **arglist) { // returns 1 --> if handle internal(built-in) commands, else return 0 
+    if (arglist == NULL || arglist[0] == NULL)
+        return 0;
+
+    // exit command 
+    if (strcmp(arglist[0], "exit") == 0) {
+        printf("Exiting shell...\n");
+        exit(0);
+    }
+
+    // cd command = change directory 
+	// chdir() = It changes the current working directory of the calling process. success = 0, failure = -1 + set errorno
+    else if (strcmp(arglist[0], "cd") == 0) {
+        if (arglist[1] == NULL) {
+            const char *home = getenv("HOME"); // HOME is a standard environment variable that points to your home directory.
+            if (home == NULL) home = "/"; // In case HOME is not set then points to root directory using '/'
+            if (chdir(home) != 0)// If it succeeds, the process’s current working directory changes immediately.
+                perror("cd failed");
+        } else { 
+            if (chdir(arglist[1]) != 0)
+                perror("cd failed");
+        }
+        return 1;
+    }
+
+    // help command
+    else if (strcmp(arglist[0], "help") == 0) {
+        printf("Built-in commands:\n");
+        printf("  cd <dir>   - change directory\n");
+        printf("  help       - display this help message\n");
+        printf("  jobs       - show job control status (not implemented yet)\n");
+        printf("  exit       - exit the shell\n");
+        return 1;
+    }
+
+    // jobs command (placeholder)
+    else if (strcmp(arglist[0], "jobs") == 0) {
+        printf("Job control not yet implemented.\n");
+        return 1;
+    }
+
+    // Not a built-in
+    return 0;
+}
+

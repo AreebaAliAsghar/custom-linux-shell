@@ -6,6 +6,14 @@ int main() {
 
     while ((cmdline = read_cmd(PROMPT, stdin)) != NULL) {
         if ((arglist = tokenize(cmdline)) != NULL) {
+	    if (handle_builtin(arglist)) {
+                // built-in was handled, skip external execution
+                for (int i = 0; arglist[i] != NULL; i++)
+                    free(arglist[i]);
+                free(arglist);
+                free(cmdline);
+                continue;
+            }
             execute(arglist);
 
             // Free the memory allocated by tokenize()
