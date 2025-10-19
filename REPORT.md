@@ -190,7 +190,7 @@ The base shell logic (reading → tokenizing → executing → clean-up) remains
 
 ### 2. Major Code Changes
 
-#### ✅ Replaced `read_cmd()` with Readline
+#### Replaced `read_cmd()` with Readline
 
 ```c
 #include <readline/readline.h>
