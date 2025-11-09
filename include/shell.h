@@ -15,16 +15,33 @@
 #define PROMPT "FCIT> "
 #define HISTORY_SIZE 20
 
-// History functions
+/* Background job structure and limits */
+#define MAX_BG 100
+typedef struct {
+    pid_t pid;
+    char command[256];
+} bg_job;
+
+/* Background job storage (defined in execute.c) */
+extern bg_job bg_jobs[MAX_BG];
+extern int bg_count;
+
+/* Background job functions (implemented in execute.c) */
+void add_bg_job(pid_t pid, const char *cmd);
+void reap_bg_jobs(void);
+
+/* History functions */
 void add_to_history(const char *cmd);
 void show_history(void);
 char* get_history_command(int index);
 
-// Function prototypes
+char *trim_whitespace(char *str);
+int check_background(char *cmd);
+/* Function prototypes */
 char* read_cmd(char* prompt, FILE* fp);
 char** tokenize(char* cmdline);
-int execute(char** arglist);
+/* execute now accepts a background flag (0=foreground, 1=background) */
+int execute(char** arglist, int background);
 int handle_builtin(char **arglist);
-
 
 #endif // SHELL_H

@@ -4,7 +4,7 @@
 #define _GNU_SOURCE
 #include <readline/readline.h>
 #include <readline/history.h>
-
+#include <ctype.h> //isspace()
 // Feature-4 Replace old read_cmd() with readline()
 char **myshell_completion(const char *text, int start, int end) {
     /*
@@ -101,18 +101,28 @@ int handle_builtin(char **arglist) { // returns 1 --> if handle internal(built-i
         printf("Built-in commands:\n");
         printf("  cd <dir>   - change directory\n");
         printf("  help       - display this help message\n");
-        printf("  jobs       - show job control status (not implemented yet)\n");
+        printf("  jobs       - show job control status\n");
         printf("  exit       - exit the shell\n");
         return 1;
     }
 
-    // jobs command (placeholder)
+    // jobs command 
     else if (strcmp(arglist[0], "jobs") == 0) {
-        printf("Job control not yet implemented.\n");
+        /* First reap any finished background jobs so list is up-to-date */
+        reap_bg_jobs();
+        if (bg_count == 0) {
+            printf("No background jobs.\n");
+        } else {
+            for (int i = 0; i < bg_count; i++) {
+                printf("[%d] PID: %d CMD: %s\n", i + 1, bg_jobs[i].pid, bg_jobs[i].command);
+            }
+        }
         return 1;
     }
 
-   // --- history command ---
+
+
+   // history command
     else if (strcmp(arglist[0], "history") == 0) {
     	show_history();
 	return 1;
@@ -150,3 +160,27 @@ char* get_history_command(int index) { // Fetches a specific command from histor
     }
     return strdup(history[index - 1]); // Copying ensures that the caller can safely free or modify it without affecting the stored history.
 } 
+//Feature-5 Multi-tasking 
+
+// Trim leading/trailing whitespace
+char *trim_whitespace(char *str) {//whitespace= space, tab, newline
+    while(isspace(*str)) str++; // skip leading spaces
+    if(*str == 0) return str;  // empty string
+
+    char *end = str + strlen(str) - 1;
+    while(end > str && isspace(*end)) end--;
+    *(end+1) = '\0';
+    return str;
+}
+
+// Check if command ends with '&' and remove it
+int check_background(char *cmd) {
+    int len = strlen(cmd);
+    if(len > 0 && cmd[len - 1] == '&') {
+        cmd[len - 1] = '\0';
+        trim_whitespace(cmd);
+        return 1;
+    }
+    return 0;
+}
+

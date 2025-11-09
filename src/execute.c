@@ -10,6 +10,33 @@
 
 #define MAX_CMDS 16  // Maximum number of commands in a pipeline
 
+bg_job bg_jobs[MAX_BG];//array storing maximum bg jobs
+int bg_count = 0;
+
+// Background Job Management 
+void add_bg_job(pid_t pid, const char *cmd) {//adding bg job in array + inc the bg_count
+    if (bg_count < MAX_BG) {
+        bg_jobs[bg_count].pid = pid;
+        strncpy(bg_jobs[bg_count].command, cmd, sizeof(bg_jobs[bg_count].command)-1);
+        bg_jobs[bg_count].command[sizeof(bg_jobs[bg_count].command)-1] = '\0';
+        bg_count++;
+    }
+}
+
+void reap_bg_jobs(void) {//Check if any background job has completed and clean it up.
+    int status;
+    for (int i = 0; i < bg_count; ) {
+	//waitpid(pid, &status, WNOHANG): Non-blocking check if a process has finished. Returns >0 if the process ended, 0 if still running.
+        pid_t pid = waitpid(bg_jobs[i].pid, &status, WNOHANG);//WNOHANG is particularly useful in scenarios where a parent process needs to perform other tasks while its child processes are running, and it wants to periodically check for child process status without being halted.
+        if (pid > 0) {
+            printf("[Done] %s (PID %d)\n", bg_jobs[i].command, pid);
+            for (int j = i; j < bg_count - 1; j++) bg_jobs[j] = bg_jobs[j+1];
+            bg_count--;
+        } else i++;
+    }
+}
+
+
 static int find_token(char *args[], const char *tok) {
     for (int i = 0; args[i] != NULL; i++)
         if (strcmp(args[i], tok) == 0) return i;
@@ -59,14 +86,17 @@ static void run_command_with_redir(char *argv[], const char *infile, const char 
     _exit(1);
 }
 
-int execute(char *arglist[]) {
+int execute(char *arglist[], int background) {
     if (!arglist || !arglist[0]) return 0;
+
+    // Reap finished background jobs before starting new ones
+    reap_bg_jobs();
 
     int pipefds[MAX_CMDS-1][2];
     int cmd_start[MAX_CMDS];  // index of each command start
     int cmd_count = 0;
 
-    // Split commands by '|' in place
+    // Split commands by '|' in place 
     cmd_start[0] = 0;
     for (int i = 0; arglist[i] != NULL; i++) {
         if (strcmp(arglist[i], "|") == 0) {
@@ -75,13 +105,13 @@ int execute(char *arglist[]) {
             cmd_start[cmd_count] = i + 1; // start of next command
         }
     }
-    cmd_count++; // total commands
+    cmd_count++; //total commands 
 
     // Create pipes
     for (int i = 0; i < cmd_count-1; i++)
         if (pipe(pipefds[i]) < 0) { perror("pipe"); return -1; }
 
-    // Fork each command
+    // Fork each command 
     for (int i = 0; i < cmd_count; i++) {
         char *infile = NULL, *outfile = NULL;
         if (extract_redirection(&arglist[cmd_start[i]], &infile, &outfile) < 0) return -1;
@@ -90,25 +120,37 @@ int execute(char *arglist[]) {
         if (pid < 0) { perror("fork"); return -1; }
 
         if (pid == 0) {
-            // stdin from previous pipe
-            if (i > 0) dup2(pipefds[i-1][0], STDIN_FILENO);
-            // stdout to next pipe
-            if (i < cmd_count-1) dup2(pipefds[i][1], STDOUT_FILENO);
+            //Child 
 
-            // close all pipe fds
+            // stdin from previous pipe 
+            if (i > 0) {
+                if (dup2(pipefds[i-1][0], STDIN_FILENO) < 0) { perror("dup2 stdin"); _exit(1); }
+            }
+            // stdout to next pipe 
+            if (i < cmd_count-1) {
+                if (dup2(pipefds[i][1], STDOUT_FILENO) < 0) { perror("dup2 stdout"); _exit(1); }
+            }
+
+            // close all pipe fds 
             for (int j = 0; j < cmd_count-1; j++) { close(pipefds[j][0]); close(pipefds[j][1]); }
 
             run_command_with_redir(&arglist[cmd_start[i]], infile, outfile);
+            // never returns 
+        } else {
+            // Parent 
+            if (!background) {
+                int status;
+                waitpid(pid, &status, 0);
+            } else {
+                add_bg_job(pid, arglist[cmd_start[i]]);
+                printf("[Background] PID: %d\n", pid);
+            }
         }
     }
 
-    // Parent closes all pipe fds
+    // Parent closes all pipe fds 
     for (int i = 0; i < cmd_count-1; i++) { close(pipefds[i][0]); close(pipefds[i][1]); }
-
-    // Wait for all children
-    for (int i = 0; i < cmd_count; i++) wait(NULL);
 
     return 0;
 }
-
 

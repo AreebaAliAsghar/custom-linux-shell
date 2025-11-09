@@ -257,3 +257,40 @@ Closes unused FDs in parent and children, then waits for children.
 
 No changes were necessary to main.c, shell.c (tokenize/readline), or shell.h (execute signature unchanged).
 
+## **Feature 6: Command Chaining and Background Execution**
+
+### **Concepts Covered**
+- Process Management  
+- Job Control  
+- Zombie Processes  
+- `waitpid()` with `WNOHANG`  
+- Parsing and Command Handling  
+
+---
+
+### **Objective**
+This feature adds **multitasking capabilities** to the custom shell by implementing:
+1. **Command Chaining (`;`)** — allowing multiple commands to run sequentially in one line.
+2. **Background Execution (`&`)** — enabling commands to run concurrently in the background without blocking the shell.
+
+---
+
+### **Implementation Details**
+
+#### **1. Command Chaining (`;`)**
+- The shell input line is split into separate commands using the `;` delimiter.
+- Each command is trimmed for whitespace and executed sequentially.
+- The shell waits for each command to finish before executing the next.
+- Example:
+  ```bash
+  echo "First"; sleep 2; echo "Second"
+  ```
+#### 2. Background Execution (&)
+
+- If a command ends with &, it is executed in the background.
+
+- The shell immediately returns to the prompt without waiting for it to complete.
+
+- The parent process does not call waitpid() for these background tasks.
+
+- Each background job’s PID and command are stored in a background jobs list (bg_jobs[]).
