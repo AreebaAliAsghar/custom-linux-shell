@@ -1,4 +1,7 @@
 #include "shell.h"
+#include <readline/readline.h>
+#include <readline/history.h>
+
 int main() {
     char *cmdline;      // Stores the raw command entered by user
     char **arglist;     // Stores the tokenized command arguments
@@ -22,6 +25,7 @@ int main() {
         }
         // Add command to history
         add_to_history(cmdline);
+        add_history(cmdline);
         // Tokenize the command line into arguments
         if ((arglist = tokenize(cmdline)) != NULL) {
             // Handle built-in commands first
