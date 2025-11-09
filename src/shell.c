@@ -26,6 +26,7 @@ char* read_cmd(char* prompt, FILE* fp) { //function returns a pointer to the cha
     return cmdline;
 }
 
+
 char** tokenize(char* cmdline) { //Takes the command string and breaks it into separate words. Returns an array of strings (char**), i.e., tokens like ["ls", "-l", NULL].
     // Edge case: empty command line
     if (cmdline == NULL || cmdline[0] == '\0' || cmdline[0] == '\n') {
@@ -67,6 +68,7 @@ char** tokenize(char* cmdline) { //Takes the command string and breaks it into s
     arglist[argnum] = NULL;
     return arglist;
 }
+// Feature-2  implementation 
 int handle_builtin(char **arglist) { // returns 1 --> if handle internal(built-in) commands, else return 0 
     if (arglist == NULL || arglist[0] == NULL)
         return 0;
@@ -116,6 +118,8 @@ int handle_builtin(char **arglist) { // returns 1 --> if handle internal(built-i
     // Not a built-in
     return 0;
 }
+
+// Feature -3 Implementation
 void add_to_history(const char *cmd) { 
     if (!cmd || !*cmd) return; // !cmd = NULL, !*cmd = '\0'
 	// copy points to a new string STORED SEPARATELY	
