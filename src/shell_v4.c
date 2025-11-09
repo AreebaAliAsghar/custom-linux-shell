@@ -6,21 +6,6 @@
 #include <readline/history.h>
 
 // Feature-4 Replace old read_cmd() with readline()
-/* Calls readline() from the Readline library.
-readline()--> uses malloc internally to 
-This:
-
-Displays the prompt on screen.
-
-Waits for the user to type a command.
-
-Provides line-editing features (backspace, arrows, Ctrl+A, Ctrl+E, etc.).
-
-Allocates memory dynamically and returns a pointer to the entered string.
-
-If the user presses Ctrl+D, readline() returns NULL (end of file).
-*/
-// Custom completion function
 char **myshell_completion(const char *text, int start, int end) {
     /*
     myshell_completion() uses Readline’s default file-completion engine.
@@ -36,13 +21,8 @@ char **myshell_completion(const char *text, int start, int end) {
 char* read_cmd(char* prompt, FILE* fp) {
     rl_attempted_completion_function = myshell_completion;
     rl_bind_key('\t', rl_complete);
-
     char *cmdline = readline(prompt);
     (void)fp;
-    if (cmdline && *cmdline) { // cmdline = not NUll, *cmdline = not empty
-        add_history(cmdline);  // to store commands for navigation with ↑ / ↓ keys, This adds the entered command to Readline’s built-in history list.
-    }
-
     return cmdline; // readline() allocates memory — free() it in main loop
 }
 
