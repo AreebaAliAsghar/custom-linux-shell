@@ -219,3 +219,40 @@ gcc -Wall -Wextra -g -Iinclude -o bin/myshell \
     src/main.c src/execute.c src/shell_v4.c -lreadline
 ```
 
+# REPORT – Feature 5: I/O redirection & pipes 
+
+---
+
+## Overview
+
+Feature 5 adds support for shell input/output redirection (< and >) and pipes (|).
+This lets users:
+
+Redirect a command’s input from a file: cmd < infile
+
+Redirect a command’s output to a file: cmd > outfile
+
+Chain commands using a pipe so the left command’s stdout becomes the right command’s stdin: cmd1 | cmd2
+
+Use multiple chained pipes: cmd1 | cmd2 | cmd3 (implementation-dependent; described below)
+
+This feature exercises file descriptor manipulation (dup2), files (open), POSIX pipes, process creation (fork) and synchronization (waitpid).
+
+### File Changed
+
+Files changed
+
+src/execute.c — replaced the simple fork/exec/wait with a version that:
+
+Parses tokens for <, >, and |.
+
+Builds per-stage command arguments and optional infile/outfile.
+
+Creates n-1 pipes for n commands.
+
+Forks n children, wires up dup2() for stdin/stdout and for file redirection.
+
+Closes unused FDs in parent and children, then waits for children.
+
+No changes were necessary to main.c, shell.c (tokenize/readline), or shell.h (execute signature unchanged).
+
