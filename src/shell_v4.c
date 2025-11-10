@@ -120,6 +120,7 @@ int handle_builtin(char **arglist) {
         printf("  cd <dir>   - change directory\n");
         printf("  help       - display this help message\n");
         printf("  jobs       - show job control status\n");
+        printf("  set        - list shell variables\n");
         printf("  exit       - exit the shell\n");
         return 1;
     } else if (strcmp(arglist[0], "jobs") == 0) {
