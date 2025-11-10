@@ -1,8 +1,3 @@
-/* src/shell_v4.c
-   Readline-based input + history + builtins + if-then-else-fi support.
-   Minimal changes: add handle_if_block() and use execute(...,0) to obtain real exit codes.
-*/
-
 #include "shell.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,7 +12,7 @@
 
 #define MAX_BLOCK_LINES 50
 
-/* ---------------- Readline completion ---------------- */
+// Readline completion 
 char **myshell_completion(const char *text, int start, int end) {
     rl_attempted_completion_over = 0;
     (void)start;
@@ -32,7 +27,7 @@ char* read_cmd(char* prompt, FILE* fp) {
     return readline(prompt);
 }
 
-/* ---------------- History (manual + readline) ---------------- */
+// History (manual + readline) 
 char *history[HISTORY_SIZE];
 int history_count = 0;
 
@@ -54,6 +49,7 @@ void show_history(void) {
         printf("%d  %s\n", i + 1, history[i]);
 }
 
+// For re-execution of command, get index of that command from the history array
 char* get_history_command(int index) {
     if (index < 1 || index > history_count) {
         printf("Invalid history index: %d\n", index);
@@ -62,7 +58,7 @@ char* get_history_command(int index) {
     return strdup(history[index - 1]);
 }
 
-/* ---------------- Tokenize ---------------- */
+// Tokenize 
 char** tokenize(char* cmdline) {
     if (cmdline == NULL || cmdline[0] == '\0' || cmdline[0] == '\n') return NULL;
 
@@ -98,10 +94,10 @@ char** tokenize(char* cmdline) {
     return arglist;
 }
 
-/* ---------------- Builtins ---------------- */
-extern bg_job bg_jobs[]; /* declared in execute.c */
-extern int bg_count;     /* declared in execute.c */
-void reap_bg_jobs(void); /* prototype (implemented in execute.c) */
+// Builtins 
+extern bg_job bg_jobs[]; 
+extern int bg_count;     
+void reap_bg_jobs(void); 
 
 int handle_builtin(char **arglist) {
     if (arglist == NULL || arglist[0] == NULL) return 0;
@@ -139,10 +135,10 @@ int handle_builtin(char **arglist) {
         return 1;
     }
 
-    return 0; /* not a builtin */
+    return 0; // not a builtin 
 }
 
-/* ---------------- Helpers for multitasking and trimming ---------------- */
+// Helpers for multitasking and trimming 
 char *trim_whitespace(char *str) {
     if (!str) return str;
     while (isspace((unsigned char)*str)) str++;
@@ -171,34 +167,40 @@ int check_background(char *cmd) {
 int handle_if_block(char *first_line) {
     if (!first_line) return -1;
 
-    /* extract condition after "if" */
-    char *rest = first_line + 2; /* points after "if" */
-    while (*rest && isspace((unsigned char)*rest)) rest++;
-    char *if_cmd = strdup(rest ? rest : "");
-    if_cmd = trim_whitespace(if_cmd);
+    // extract condition after "if" 
+    char *rest = first_line + 2; // points after "if" 
+    while (*rest && isspace((unsigned char)*rest)) rest++; // Skip any spaces/tabs between if and the condition expression.
+    char *if_cmd;
+     if (rest != NULL) {
+          if_cmd = strdup(rest);
+      } else {
+          if_cmd = strdup("");
+      }
 
-    /* arrays to hold then/else lines */
+    if_cmd = trim_whitespace(if_cmd); // if_cmd is a null-terminated string that holds the condition command to run
+
+    // arrays to hold then/else lines ---> Temporary buffers to collect the lines between then ... else ... fi
     char *then_block[MAX_BLOCK_LINES + 1];
     char *else_block[MAX_BLOCK_LINES + 1];
     int then_count = 0, else_count = 0;
     int in_else = 0;
 
-    /* read lines using readline so editing/history works well */
+    // read lines using readline so editing/history works well 
     while (1) {
         char *line = readline("> ");
         if (line == NULL) {
-            /* EOF (Ctrl+D) while reading block -> treat as end */
+            // EOF (Ctrl+D) while reading block -> treat as end 
             break;
         }
         char *trim = trim_whitespace(line);
-        if (strlen(trim) == 0) { free(line); continue; }
+        if (strlen(trim) == 0) { free(line); continue; } // Ignore blank lines in the block.
 
         if (strncmp(trim, "then", 4) == 0 && (trim[4] == '\0' || isspace((unsigned char)trim[4]))) {
             free(line);
             continue; /* marker only */
         }
         if (strncmp(trim, "else", 4) == 0 && (trim[4] == '\0' || isspace((unsigned char)trim[4]))) {
-            in_else = 1;
+            in_else = 1;// setting flag
             free(line);
             continue;
         }
@@ -207,7 +209,7 @@ int handle_if_block(char *first_line) {
             break;
         }
 
-        /* store the line into appropriate block (duplicate so we can free readline buffer) */
+        // Non-marker lines are copied into the appropriate buffer. We strdup() because readline() gives us a buffer we must free — we want persistent copies.
         if (!in_else) {
             if (then_count < MAX_BLOCK_LINES) then_block[then_count++] = strdup(trim);
         } else {
@@ -215,16 +217,16 @@ int handle_if_block(char *first_line) {
         }
         free(line);
     }
-
+   
     then_block[then_count] = NULL;
     else_block[else_count] = NULL;
 
-    /* Execute the if condition using your execute() (foreground) so pipes/redirection work */
-    int exit_code = 1; /* default failure if something goes wrong */
+    // Execute the if condition using your execute() 
+    int exit_code = 1; // default failure if something goes wrong 
     char **cond_args = tokenize(if_cmd);
     if (cond_args) {
-        /* execute returns the exit code when background==0 (see execute.c) */
-        exit_code = execute(cond_args, 0);
+        // execute returns the exit code when background==0 (see execute.c) 
+        exit_code = execute(cond_args, 0); // execute() return 0 on success and nonzero on failure. That value is used as exit_code
         for (int i = 0; cond_args[i] != NULL; i++) free(cond_args[i]);
         free(cond_args);
     } else {
@@ -232,13 +234,13 @@ int handle_if_block(char *first_line) {
         exit_code = 1;
     }
 
-    /* run appropriate block */
+    // run appropriate block 
     char **block_args = NULL;
-    if (exit_code == 0) {
+    if (exit_code == 0) { //success of if block --> run then block
         for (int i = 0; i < then_count; i++) {
-            block_args = tokenize(then_block[i]);
-            if (block_args) {
-                if (!handle_builtin(block_args)) {
+            block_args = tokenize(then_block[i]);//tokenizing command of then block
+            if (block_args) { //if not empty 
+                if (!handle_builtin(block_args)) {// check that command is built-in & external
                     execute(block_args, 0);
                 }
                 for (int j = 0; block_args[j] != NULL; j++) free(block_args[j]);
