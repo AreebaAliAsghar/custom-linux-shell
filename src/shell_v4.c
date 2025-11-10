@@ -1,8 +1,3 @@
-/* src/shell_v4.c
-   Readline-based input + history + builtins + if-then-else-fi support.
-   Minimal changes: add handle_if_block() and use execute(...,0) to obtain real exit codes.
-*/
-
 #include "shell.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,7 +12,7 @@
 
 #define MAX_BLOCK_LINES 50
 
-/* ---------------- Readline completion ---------------- */
+// Readline completion 
 char **myshell_completion(const char *text, int start, int end) {
     rl_attempted_completion_over = 0;
     (void)start;
@@ -32,7 +27,7 @@ char* read_cmd(char* prompt, FILE* fp) {
     return readline(prompt);
 }
 
-/* ---------------- History (manual + readline) ---------------- */
+// History (manual + readline) 
 char *history[HISTORY_SIZE];
 int history_count = 0;
 
@@ -62,7 +57,7 @@ char* get_history_command(int index) {
     return strdup(history[index - 1]);
 }
 
-/* ---------------- Tokenize ---------------- */
+// Tokenize
 char** tokenize(char* cmdline) {
     if (cmdline == NULL || cmdline[0] == '\0' || cmdline[0] == '\n') return NULL;
 
@@ -98,7 +93,7 @@ char** tokenize(char* cmdline) {
     return arglist;
 }
 
-/* ---------------- Builtins ---------------- */
+//Builtins 
 extern bg_job bg_jobs[]; /* declared in execute.c */
 extern int bg_count;     /* declared in execute.c */
 void reap_bg_jobs(void); /* prototype (implemented in execute.c) */
@@ -137,12 +132,16 @@ int handle_builtin(char **arglist) {
     } else if (strcmp(arglist[0], "history") == 0) {
         show_history();
         return 1;
+    } else if (strcmp(arglist[0], "set") == 0) {
+        print_variables();
+        return 1;
     }
+
 
     return 0; /* not a builtin */
 }
 
-/* ---------------- Helpers for multitasking and trimming ---------------- */
+// Helpers for multitasking and trimming 
 char *trim_whitespace(char *str) {
     if (!str) return str;
     while (isspace((unsigned char)*str)) str++;
@@ -262,5 +261,57 @@ int handle_if_block(char *first_line) {
 
     free(if_cmd);
     return exit_code;
+}
+// Shell variables
+shell_var *var_head = NULL;
+
+int set_variable(const char *name, const char *value) {
+    shell_var *cur = var_head;
+    while (cur) {
+        if (strcmp(cur->name, name) == 0) {
+            free(cur->value);
+            cur->value = strdup(value);
+            return 0;
+        }
+        cur = cur->next;
+    }
+    shell_var *new_var = malloc(sizeof(shell_var));
+    new_var->name = strdup(name);
+    new_var->value = strdup(value);
+    new_var->next = var_head;
+    var_head = new_var;
+    return 0;
+}
+
+char* get_variable(const char *name) {
+    shell_var *cur = var_head;
+    while (cur) {
+        if (strcmp(cur->name, name) == 0) return cur->value;
+        cur = cur->next;
+    }
+    return NULL;
+}
+
+void print_variables(void) {
+     shell_var *cur = var_head; 
+     while (cur) {
+           printf("%s=%s\n", cur->name, cur->value);
+           cur = cur->next; }
+}
+
+void expand_variables(char **arglist) {
+    for (int i = 0; arglist[i] != NULL; i++) {
+        char *arg = arglist[i];
+        if (arg[0] == '$' && strlen(arg) > 1) {
+            char *val = get_variable(arg + 1);
+            if (val) {
+                free(arglist[i]);
+                arglist[i] = strdup(val);
+            } else {
+                free(arglist[i]);
+                arglist[i] = strdup(""); // undefined var -> empty string
+            }
+        }
+    }
 }
 

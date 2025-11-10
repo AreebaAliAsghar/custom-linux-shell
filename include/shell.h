@@ -44,4 +44,20 @@ char** tokenize(char* cmdline);
 int execute(char** arglist, int background);
 int handle_builtin(char **arglist);
 
+// shell.h 
+typedef struct shell_var {
+    char *name;
+    char *value;
+    struct shell_var *next;
+} shell_var;
+
+/* head of the linked list of variables */
+extern shell_var *var_head;
+
+/* functions for variable handling */
+int set_variable(const char *name, const char *value);
+char* get_variable(const char *name);
+void print_variables(void);
+void expand_variables(char **arglist);
+
 #endif // SHELL_H

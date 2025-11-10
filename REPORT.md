@@ -294,3 +294,98 @@ This feature adds **multitasking capabilities** to the custom shell by implement
 - The parent process does not call waitpid() for these background tasks.
 
 - Each background job’s PID and command are stored in a background jobs list (bg_jobs[]).
+# Feature 7: If-Then-Else-Fi Handling
+
+**Concepts Covered:** Control Flow, String Parsing, Command Execution, Readline, History  
+
+**Objective:** Implement support for shell-style `if-then-else-fi` blocks, allowing conditional execution of commands based on the success of a test command.
+
+---
+
+## Implementation Steps
+
+1. **Branch Setup:**
+   - Completed `feature-if-then-else` branch.
+   - Merged into `main` before creating further features.
+
+2. **Command Parsing:**
+   - Detect commands starting with `if`.
+   - Extract the condition following the `if` keyword.
+   - Read subsequent lines until `fi` using `readline()` to allow user editing and history.
+
+3. **Block Separation:**
+   - Identify `then` and `else` markers.
+   - Store lines between `then` and `else` in a `then_block`.
+   - Store lines between `else` and `fi` in an `else_block`.
+
+4. **Execution:**
+   - Tokenize the condition command using `tokenize()`.
+   - Execute the condition in foreground using `execute(..., 0)`.
+   - If the exit code is `0` → run `then_block`.
+   - Otherwise → run `else_block`.
+   - Free all dynamically allocated memory for lines and tokens.
+
+5. **Integration with Shell:**
+   - Modify `main()` to call `handle_if_block()` when a command starts with `if`.
+   - Ensure proper handling of command chaining (`;`) and background execution (`&`).
+
+---
+
+## Example Usage
+
+```bash
+FCIT> if ls /tmp
+> then
+> echo "tmp exists"
+> else
+> echo "tmp missing"
+> fi
+tmp exists
+```
+# Feature 8: Shell Variables (v8)
+
+**Concepts Covered:**  
+- Data Structures (Linked Lists)  
+- String Manipulation  
+- Parsing  
+- Memory Management  
+
+**Objective:**  
+Add support for shell variables, allowing users to create, use, modify, and display variables in the shell. Variables can be assigned, expanded, and listed using the built-in `set` command.
+
+---
+
+## 1. Variable Storage
+
+- **Data Structure:** Linked list of `shell_var` nodes:
+  - `name` → variable name (string)  
+  - `value` → variable value (string)  
+  - `next` → pointer to the next variable
+- `var_head` points to the start of the linked list.
+
+**Advantages:**  
+- Easy insertion and lookup.
+- Simple dynamic memory management.
+
+---
+
+## 2. Variable Assignment
+
+- **Syntax:** `VARNAME=value` (no spaces around `=`).  
+- **Implementation:**
+  1. Detect assignment before tokenization:
+     ```c
+     if (strchr(command, '=') && !isspace((unsigned char)command[strcspn(command, "=")])) {
+         char *eq = strchr(command, '=');
+         *eq = '\0';
+         char *varname = trim_whitespace(command);
+         char *value = trim_whitespace(eq + 1);
+         set_variable(varname, value);
+     }
+     ```
+  2. `set_variable()` inserts a new node or updates an existing variable.
+
+- **Example:**
+  ```bash
+  FCIT> MSG="Hello, World!"
+  ```
