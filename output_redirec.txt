@@ -1,0 +1,10 @@
+total 36
+-rw-r--r-- 1 areeba areeba  237 Oct 19 23:17 Makefile
+-rw-r--r-- 1 areeba areeba   51 Oct 19 14:07 README.md
+-rw-r--r-- 1 areeba areeba 9711 Nov 10 00:59 REPORT.md
+drwxr-xr-x 2 areeba areeba 4096 Nov 10 17:00 bin
+-rw-r--r-- 1 areeba areeba    0 Nov 10 03:08 grep_out.txt
+drwxr-xr-x 2 areeba areeba 4096 Nov 10 00:59 include
+-rw-r--r-- 1 areeba areeba    0 Nov 10 17:18 ls_list.txt
+-rw-r--r-- 1 areeba areeba  438 Nov 10 15:19 output.txt
+drwxr-xr-x 2 areeba areeba 4096 Nov 10 17:00 src

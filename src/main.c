@@ -2,6 +2,8 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 
+int handle_if_block(char *first_line);
+
 int main() {
     char *cmdline; // Stores the raw command entered by user
     char **arglist; // Stores tokenized command arg
@@ -30,7 +32,9 @@ int main() {
 
             add_to_history(command);//add commands to manual history array
             add_history(command);//add commands to READLINE's built-ins history
-
+	    if(strncmp(command, "if", 2) == 0 && (command[2] == ' ' || command[2] == '\t')){
+		handle_if_block(command);
+	    } else {
             if ((arglist = tokenize(command)) != NULL) {
                 if (!handle_builtin(arglist)) {
                     execute(arglist, background); // <-- pass background flag
@@ -39,6 +43,7 @@ int main() {
                 for (int i = 0; arglist[i] != NULL; i++) free(arglist[i]);
                 free(arglist);
             }
+	}
             command = strtok(NULL, ";");
         }
         free(cmdline);
